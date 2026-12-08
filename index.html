@@ -152,6 +152,7 @@
   @media (prefers-reduced-motion:reduce){ .sheet{transition:none} .cover .hint,.music.playing{animation:none} }
   html.nofx .sheet{transition:none !important}
   html.nofx .cover .hint,html.nofx .music{animation:none !important}
+  html.measuring .sheet{transform:none !important;opacity:1 !important;transition:none !important}
 </style>
 </head>
 <body>
@@ -176,32 +177,7 @@
     </div>
   </section>
 
-  <!-- 02 信 上 -->
-  <section class="sheet page">
-    <div class="phead"><span class="plabel">LETTER</span><span class="pno">02 / 09</span></div>
-    <div class="pbody top">
-      <h2 class="h2" id="l1title">亲爱的明珠，<span class="thin">见字如面</span></h2>
-      <div id="l1body">
-        <p class="lead">生日快乐！</p>
-        <p class="lead">认识你的这些年，是我很珍惜的运气。愿你新的一岁，想去的地方都能去，想见的人都能见到。</p>
-        <p class="lead">愿你的努力都被看见，你的委屈都有人接住。</p>
-      </div>
-      <div class="orn">✦ ✦ ✦</div>
-    </div>
-    <div class="pfoot"><span>CHEN MINGZHU</span><span>LETTER · 1</span></div>
-  </section>
-
-  <!-- 03 信 下 -->
-  <section class="sheet page">
-    <div class="phead"><span class="plabel">LETTER</span><span class="pno">03 / 09</span></div>
-    <div class="pbody top">
-      <div id="l2body"><p class="lead">如果累了就停下来，我给你留着位置，随时可以靠一靠。</p></div>
-      <p class="quote" id="l2quote">愿你被生活温柔以待，也保留一点任性和自由。</p>
-      <p class="lead" id="l2last" style="margin-top:1em">生日快乐，我最喜欢的朋友。</p>
-      <div class="sign" id="signBlock" style="margin-top:auto">—— 一直都在的朋友<small>FROM THE ONE WHO STAYS</small></div>
-    </div>
-    <div class="pfoot"><span>CHEN MINGZHU</span><span>LETTER · 2</span></div>
-  </section>
+  <div id="letterHost" style="display:none"></div>
 
   <!-- 04 TODAY -->
   <section class="sheet page">
@@ -265,7 +241,7 @@
       <div class="en" id="endNote" style="font-style:normal;font-family:inherit;font-size:11px;letter-spacing:.26em;color:rgba(233,207,160,.6)">点右下角的音符，我留了首歌给你</div>
       <div style="margin-top:24px"><button class="again" id="again">再翻一遍</button></div>
     </div>
-    <div class="kicker" style="color:rgba(233,207,160,.4)">09 / 09</div>
+    <div class="kicker" id="endNum" style="color:rgba(233,207,160,.4)">09 / 09</div>
   </section>
 </div>
 
@@ -285,7 +261,7 @@
 (function () {
   "use strict";
 
-  /* ---------- 文字渲染：来自 content.js，支持 ?draft=1 读本机草稿 ---------- */
+  /* ================= 文字来源 ================= */
   var C = window.CONTENT || {};
   try {
     if (/[?&]draft=1/.test(location.search)) {
@@ -298,21 +274,13 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c];
     });
   }
-  function setT(id, v) { var e = document.getElementById(id); if (e && typeof v === "string") e.textContent = v; }
-  function setH(id, v) { var e = document.getElementById(id); if (e && typeof v === "string") e.innerHTML = v; }
-  function paras(a) {
-    if (!a || !a.length) return "";
-    return a.map(function (t) { return '<p class="lead">' + esc(t) + "</p>"; }).join("");
-  }
+  function $(id) { return document.getElementById(id); }
+  function setT(id, v) { var e = $(id); if (e && typeof v === "string") e.textContent = v; }
+  function setH(id, v) { var e = $(id); if (e && typeof v === "string") e.innerHTML = v; }
+
   setH("coverTitle", esc(C.coverLine1) + "<br>" + esc(C.coverLine2));
   setT("coverEn", C.coverEn);
   setT("coverHint", C.coverHint);
-  setH("l1title", esc(C.letterTitleA) + '<span class="thin">' + esc(C.letterTitleB) + "</span>");
-  setH("l1body", paras(C.letter1));
-  setH("l2body", paras(C.letter2));
-  setT("l2quote", C.letter2Quote);
-  setT("l2last", C.letter2Last);
-  setH("signBlock", esc(C.sign) + "<small>" + esc(C.signEn) + "</small>");
   setT("cap1", C.cap1);
   setT("cap2", C.cap2);
   setH("cap3", esc(C.cap3a) + "<br>" + esc(C.cap3b));
@@ -321,27 +289,135 @@
   setH("endTitle", esc(C.endTitle1) + "<br>" + esc(C.endTitle2));
   setT("endNote", C.endNote);
 
-  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* ================= 信件：按内容自动分页 ================= */
+  var book = $("book");
+  var host = $("letterHost");
+
+  function mkP(t) { var p = document.createElement("p"); p.className = "lead"; p.textContent = t; return p; }
+  function mkQuote(t) { var p = document.createElement("p"); p.className = "quote"; p.textContent = t; return p; }
+  function mkSign(a, b) {
+    var d = document.createElement("div");
+    d.className = "sign";
+    d.appendChild(document.createTextNode(a || ""));
+    if (b) { var s = document.createElement("small"); s.textContent = b; d.appendChild(s); }
+    return d;
+  }
+  function newLetterPage() {
+    var sec = document.createElement("section");
+    sec.className = "sheet page";
+    sec.innerHTML = '<div class="phead"><span class="plabel">LETTER</span><span class="pno"></span></div>'
+      + '<div class="pbody top"></div>'
+      + '<div class="pfoot"><span>CHEN MINGZHU</span><span class="pf"></span></div>';
+    book.insertBefore(sec, host);
+    return sec;
+  }
+  function fits(body) {
+    var last = body.lastElementChild;
+    if (!last) return true;
+    var br = body.getBoundingClientRect();
+    var lr = last.getBoundingClientRect();
+    return (lr.bottom - br.top) <= (body.clientHeight - 2);
+  }
+  function splitFit(body, b) {
+    var txt = b.el.textContent;
+    var chars = (typeof Array.from === "function") ? Array.from(txt) : txt.split("");
+    b.el.textContent = chars.slice(0, 2).join("");
+    if (!fits(body)) { b.el.textContent = txt; return null; }
+    var lo = 2, hi = chars.length, best = 2;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      b.el.textContent = chars.slice(0, mid).join("");
+      if (fits(body)) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
+    }
+    b.el.textContent = chars.slice(0, best).join("");
+    return chars.slice(best).join("");
+  }
+
+  document.documentElement.classList.add("measuring");
+
+  var blocks = [];
+  var h2 = document.createElement("h2");
+  h2.className = "h2";
+  h2.innerHTML = esc(C.letterTitleA) + '<span class="thin">' + esc(C.letterTitleB) + "</span>";
+  blocks.push({ el: h2, split: false, text: "" });
+  (C.letter1 || []).forEach(function (t) { if (t) blocks.push({ el: mkP(t), split: true, text: t }); });
+  (C.letter2 || []).forEach(function (t) { if (t) blocks.push({ el: mkP(t), split: true, text: t }); });
+  if (C.letter2Quote) blocks.push({ el: mkQuote(C.letter2Quote), split: true, text: C.letter2Quote });
+  if (C.letter2Last) blocks.push({ el: mkP(C.letter2Last), split: false, text: C.letter2Last });
+  if (C.sign) blocks.push({ el: mkSign(C.sign, C.signEn), split: false, text: "" });
+
+  var idx = 0, guard = 0;
+  while (idx < blocks.length && guard++ < 80) {
+    var sec = newLetterPage();
+    var body = sec.querySelector(".pbody");
+    var placed = 0;
+    while (idx < blocks.length) {
+      var b = blocks[idx];
+      body.appendChild(b.el);
+      if (fits(body)) { placed++; idx++; continue; }
+
+      /* 放不下：能拆就拆，前半留本页，后半续到下一页 */
+      if (b.split && b.text.length > 6) {
+        var rest = splitFit(body, b);
+        if (rest) {
+          blocks.splice(idx + 1, 0, { el: mkP(rest), split: true, text: rest });
+          placed++; idx++;
+          break;
+        }
+      }
+      if (placed === 0) { placed++; idx++; break; }
+      body.removeChild(b.el);
+      break;
+    }
+    if (placed === 0) {
+      if (idx >= blocks.length) break;
+      body.appendChild(blocks[idx].el);
+      idx++;
+    }
+  }
+
+  /* ================= 页码 / 进度点 ================= */
   var sheets = Array.prototype.slice.call(document.querySelectorAll(".sheet"));
   var total = sheets.length;
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  sheets.forEach(function (s, i) {
+    var pno = s.querySelector(".pno");
+    if (pno) pno.textContent = pad(i + 1) + " / " + pad(total);
+    var pf = s.querySelector(".pf");
+    if (pf) pf.textContent = "LETTER · " + (i);
+  });
+  if ($("endNum")) $("endNum").textContent = pad(total) + " / " + pad(total);
+
+  /* 照片页自适应：文字多了就把图缩一点，永不裁字 */
+  sheets.forEach(function (s) {
+    var body = s.querySelector(".pbody");
+    var photo = s.querySelector(".photo");
+    if (!body || !photo) return;
+    var g = 0;
+    while (!fits(body) && g++ < 24) {
+      var pt = parseFloat(window.getComputedStyle(photo).paddingTop) || 0;
+      var w = photo.clientWidth || 1;
+      var ratio = Math.max(0.45, pt / w - 0.07);
+      photo.style.paddingTop = (ratio * 100).toFixed(2) + "%";
+    }
+  });
+  document.documentElement.classList.remove("measuring");
+
   var cur = 0;
-
-  function setVH() {
-    var h = window.innerHeight || document.documentElement.clientHeight;
-    document.documentElement.style.setProperty("--vh", h * 0.01 + "px");
-  }
-  setVH();
-  window.addEventListener("resize", setVH);
-  window.addEventListener("orientationchange", function () { setTimeout(setVH, 240); });
-
-  var dotsBox = document.getElementById("dots");
+  var dotsBox = $("dots");
   var dots = [];
-  for (var i = 0; i < total; i++) {
-    var d = document.createElement("i");
-    d.className = "dot";
-    dotsBox.appendChild(d);
-    dots.push(d);
+  function buildDots() {
+    dotsBox.innerHTML = "";
+    dots = [];
+    for (var i = 0; i < total; i++) {
+      var d = document.createElement("i");
+      d.className = "dot";
+      dotsBox.appendChild(d);
+      dots.push(d);
+    }
   }
+  buildDots();
 
   function paint() {
     for (var i = 0; i < total; i++) {
@@ -352,8 +428,8 @@
       else s.classList.add("future");
       dots[i].className = "dot" + (i === cur ? " on" : "");
     }
-    document.getElementById("prev").disabled = cur === 0;
-    document.getElementById("next").disabled = cur === total - 1;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === total - 1;
   }
 
   function go(n) {
@@ -364,13 +440,12 @@
   }
   function next() { go(cur + 1); }
   function prev() { go(cur - 1); }
-
   paint();
 
-  document.getElementById("next").addEventListener("click", function (e) { e.stopPropagation(); next(); });
-  document.getElementById("prev").addEventListener("click", function (e) { e.stopPropagation(); prev(); });
-  document.getElementById("zoneR").addEventListener("click", next);
-  document.getElementById("zoneL").addEventListener("click", prev);
+  $("next").addEventListener("click", function (e) { e.stopPropagation(); next(); });
+  $("prev").addEventListener("click", function (e) { e.stopPropagation(); prev(); });
+  $("zoneR").addEventListener("click", next);
+  $("zoneL").addEventListener("click", prev);
 
   var sx = 0, sy = 0, tracking = false;
   document.addEventListener("touchstart", function (e) {
@@ -385,17 +460,13 @@
       if (dx < 0) next(); else prev();
     }
   }, { passive: true });
-
   document.addEventListener("keydown", function (e) {
     if (e.key === "ArrowRight") next();
     if (e.key === "ArrowLeft") prev();
   });
+  $("again").addEventListener("click", function (e) { e.stopPropagation(); go(0); });
 
-  document.getElementById("again").addEventListener("click", function (e) {
-    e.stopPropagation(); go(0);
-  });
-
-  /* ---------- 音乐 ---------- */
+  /* ================= 音乐 ================= */
   var music = (function () {
     var ctx = null, master = null, timer = null, nextAt = 0, on = false, started = false;
     var BEAT = 0.46;
@@ -419,7 +490,8 @@
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
       ctx = new AC();
-      master = ctx.createGain(); master.gain.value = 0;
+      master = ctx.createGain();
+      master.gain.value = 0;
       master.connect(ctx.destination);
       var conv = ctx.createConvolver(); conv.buffer = impulse(2.2, 2.6);
       var send = ctx.createGain(); send.gain.value = 0.9;
@@ -431,7 +503,8 @@
       var o = ctx.createOscillator(), o2 = ctx.createOscillator();
       var g = ctx.createGain(), g2 = ctx.createGain();
       o.type = "triangle"; o.frequency.value = freq;
-      o2.type = "sine"; o2.frequency.value = freq * 2.002; g2.gain.value = 0.16;
+      o2.type = "sine"; o2.frequency.value = freq * 2.002;
+      g2.gain.value = 0.16;
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(0.15, t + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.95);
@@ -442,7 +515,8 @@
       var t = startAt;
       for (var i = 0; i < MEL.length; i++) {
         var d = MEL[i][1] * BEAT;
-        note(F[MEL[i][0]], t, d * 0.9); t += d;
+        note(F[MEL[i][0]], t, d * 0.9);
+        t += d;
       }
       return t;
     }
@@ -473,7 +547,7 @@
     return { start: start, stop: stop, on: function () { return on; }, mark: function () { started = true; }, started: function () { return started; } };
   })();
 
-  var mb = document.getElementById("musicBtn");
+  var mb = $("musicBtn");
   function btn(playing) {
     mb.classList.toggle("playing", playing);
     mb.textContent = playing ? "♫" : "♪";
@@ -492,9 +566,9 @@
     startMusicOnce();
   });
 
-  /* ---------- 金色微尘 ---------- */
+  /* ================= 金色微尘 ================= */
   (function dust() {
-    var cv = document.getElementById("dust");
+    var cv = $("dust");
     var cx = cv.getContext("2d");
     var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
     var ps = [];
@@ -505,7 +579,7 @@
     }
     fit();
     window.addEventListener("resize", fit);
-    if (reduced) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     for (var i = 0; i < 30; i++) {
       ps.push({
         x: Math.random() * W, y: Math.random() * H,
@@ -537,13 +611,14 @@
     loop();
   })();
 
-  /* ---------- 截图用：?page=N ---------- */
+  /* ================= 截图 / 预览：?page=N ================= */
   var m = /[?&]page=(\d+)/.exec(location.search);
   if (m) {
     document.documentElement.classList.add("nofx");
     cur = Math.min(Math.max(parseInt(m[1], 10) - 1, 0), total - 1);
     paint();
   }
+  window.__BOOK__ = { total: total, go: go };
 })();
 </script>
 </body>

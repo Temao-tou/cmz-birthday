@@ -393,7 +393,6 @@
   /* ---------- 不用 token：复制 + 打开 GitHub 在线编辑 ---------- */
   document.getElementById("btnUpload").addEventListener("click", function () {
     var text = buildFile();
-    window.open("https://github.com/Temao-tou/cmz-birthday/edit/main/content.js", "_blank");
     var ok = false;
     try {
       var ta = document.createElement("textarea");
@@ -405,8 +404,9 @@
       document.body.removeChild(ta);
     } catch (e) {}
     try { if (navigator.clipboard) navigator.clipboard.writeText(text); } catch (e) {}
+    window.open("https://github.com/Temao-tou/cmz-birthday/edit/main/content.js", "_blank");
     status(ok
-      ? "新内容已复制到剪贴板。刚打开的 GitHub 页面：1) 点右上角「…/编辑」铅笔 2) 全选(Ctrl+A)粘贴 3) 底部 Commit changes，约 40 秒生效。"
+      ? "新内容已复制到剪贴板。刚打开的 GitHub 页面：1) 点右上角铅笔进入编辑 2) 全选(Ctrl+A)粘贴 3) 底部 Commit changes，约 40 秒生效。"
       : "已打开 GitHub 编辑页，但自动复制被浏览器拦了。请点「导出 content.js」再手动粘贴。", ok ? "warn" : "err");
   });
 })();

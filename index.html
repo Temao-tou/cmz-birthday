@@ -147,12 +147,33 @@
   }
   .again:active{transform:scale(.96)}
 
+  /* 歌单面板 */
+  .mpanel{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;transform:translateY(112%);
+    transition:transform .38s cubic-bezier(.3,.7,.2,1);
+    background:linear-gradient(180deg,rgba(30,18,25,.985),rgba(18,11,15,.995));
+    border-top:1px solid rgba(233,207,160,.22);border-radius:18px 18px 0 0;
+    padding:16px 18px calc(20px + env(safe-area-inset-bottom));
+    box-shadow:0 -18px 50px rgba(0,0,0,.6);
+  }
+  .mpanel.on{transform:none}
+  .mp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .mp-title{font-size:12px;letter-spacing:.26em;color:#c9ae7f}
+  .mp-close{appearance:none;border:0;background:none;color:rgba(239,227,210,.55);font-size:12px;letter-spacing:.1em;cursor:pointer;padding:4px 2px}
+  .mp-item{display:flex;align-items:center;justify-content:space-between;padding:11px 2px;border-bottom:1px solid rgba(233,207,160,.1);color:rgba(239,227,210,.86);font-size:14px;cursor:pointer}
+  .mp-item:last-of-type{border-bottom:0}
+  .mp-item .idx{display:inline-block;width:20px;font-family:Georgia,serif;font-size:11px;color:#8f7a58;font-style:normal}
+  .mp-item.on{color:#f7e3b3}
+  .mp-item .tag{font-size:10.5px;letter-spacing:.16em;color:#e2c691}
+  .mp-note{margin:12px 0 0;font-size:10.5px;letter-spacing:.08em;color:rgba(239,227,210,.4);text-align:center}
+
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
   @keyframes spin{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){ .sheet{transition:none} .cover .hint,.music.playing{animation:none} }
   html.nofx .sheet{transition:none !important}
   html.nofx .cover .hint,html.nofx .music{animation:none !important}
   html.measuring .sheet{transform:none !important;opacity:1 !important;transition:none !important}
+  html.nofx .mpanel{transition:none !important}
 </style>
 </head>
 <body>
@@ -255,6 +276,14 @@
 </nav>
 
 <button class="music" id="musicBtn" aria-label="播放或暂停音乐">♪</button>
+
+<div class="mpanel" id="musicPanel">
+  <div class="mp-head"><span class="mp-title">选一首歌</span><button class="mp-close" id="mpClose">收起</button></div>
+  <div class="mp-list" id="mpList"></div>
+  <div class="mp-note">歌曲来自网易云音乐，需联网播放</div>
+</div>
+
+<audio id="bgm" preload="none"></audio>
 
 <script src="content.js"></script>
 <script>
@@ -436,7 +465,7 @@
     if (n < 0 || n > total - 1 || n === cur) return;
     cur = n;
     paint();
-    startMusicOnce();
+    startOnce();
   }
   function next() { go(cur + 1); }
   function prev() { go(cur - 1); }
@@ -547,24 +576,99 @@
     return { start: start, stop: stop, on: function () { return on; }, mark: function () { started = true; }, started: function () { return started; } };
   })();
 
+  /* ================= 播放器：曾舜晞歌单 ================= */
+  var TRACKS = (C.tracks && C.tracks.length) ? C.tracks : (window.CONTENT && window.CONTENT.tracks) || [];
+  var audio = $("bgm");
+  audio.loop = true;
+  var curTrack = 0, playing = false, started = false;
+
   var mb = $("musicBtn");
-  function btn(playing) {
-    mb.classList.toggle("playing", playing);
-    mb.textContent = playing ? "♫" : "♪";
+  var panel = $("musicPanel");
+  var list = $("mpList");
+
+  function urlOf(t) { return "https://music.163.com/song/media/outer/url?id=" + t.id + ".mp3"; }
+  function setBtn(on) {
+    mb.classList.toggle("playing", on);
+    mb.textContent = on ? "♫" : "♪";
   }
+  function buildList() {
+    list.innerHTML = "";
+    TRACKS.forEach(function (t, i) {
+      var row = document.createElement("div");
+      row.className = "mp-item" + (i === curTrack ? " on" : "");
+      row.innerHTML = '<span><i class="idx">' + (i + 1) + "</i>" + esc(t.name) + "</span><span class=\"tag\"></span>";
+      row.addEventListener("click", function (e) {
+        e.stopPropagation();
+        curTrack = i;
+        playTrack(true);
+      });
+      list.appendChild(row);
+    });
+    refreshList();
+  }
+  function refreshList() {
+    Array.prototype.forEach.call(list.children, function (row, i) {
+      row.className = "mp-item" + (i === curTrack ? " on" : "");
+      var tag = row.querySelector(".tag");
+      if (tag) tag.textContent = (i === curTrack && playing) ? "播放中" : "";
+    });
+  }
+  function stopAll() {
+    playing = false;
+    setBtn(false);
+    try { audio.pause(); } catch (e) {}
+    music.stop();
+    refreshList();
+  }
+  function playTrack(force) {
+    var t = TRACKS[curTrack];
+    if (!t) return;
+    if (playing && !force) { stopAll(); return; }
+    stopAll();
+    started = true;
+    if (!t.id) {
+      music.start();
+      playing = true; setBtn(true); refreshList();
+      return;
+    }
+    audio.src = urlOf(t);
+    var p = audio.play();
+    if (p && p.then) {
+      p.then(function () { playing = true; setBtn(true); refreshList(); })
+       .catch(function () { playing = false; setBtn(false); refreshList(); });
+    } else {
+      playing = true; setBtn(true); refreshList();
+    }
+  }
+  audio.addEventListener("playing", function () { playing = true; setBtn(true); refreshList(); });
+  audio.addEventListener("error", function () { playing = false; setBtn(false); refreshList(); });
+
+  buildList();
+  if (/[?&]panel=1/.test(location.search)) panel.classList.add("on");
+
   mb.addEventListener("click", function (e) {
     e.stopPropagation();
-    if (music.on()) { music.stop(); btn(false); }
-    else { music.mark(); music.start(); btn(true); }
+    if (panel.classList.contains("on")) {
+      panel.classList.remove("on");
+      if (playing) stopAll();
+    } else {
+      panel.classList.add("on");
+    }
   });
-  function startMusicOnce() {
-    if (music.started()) return;
-    music.mark(); music.start(); btn(true);
+  $("mpClose").addEventListener("click", function (e) {
+    e.stopPropagation();
+    panel.classList.remove("on");
+  });
+  document.addEventListener("click", function (e) {
+    if (!panel.classList.contains("on")) { startOnce(); return; }
+    if (panel.contains(e.target) || e.target === mb) return;
+    panel.classList.remove("on");
+  });
+  function startOnce() {
+    if (started) return;
+    started = true;
+    playTrack(true);
   }
-  document.body.addEventListener("click", function (e) {
-    if (e.target && e.target.id === "musicBtn") return;
-    startMusicOnce();
-  });
 
   /* ================= 金色微尘 ================= */
   (function dust() {

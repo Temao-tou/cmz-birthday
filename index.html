@@ -164,15 +164,15 @@
   <section class="sheet cover active">
     <div class="kicker">A Little Book For You</div>
     <div>
-      <div class="name">祝陈明珠<br>生日快乐</div>
-      <div class="en">Happy Birthday</div>
+      <div class="name" id="coverTitle">祝陈明珠<br>生日快乐</div>
+      <div class="en" id="coverEn">Happy Birthday</div>
       <div class="frame">
         <div class="ph"><img src="images/02-lake.jpg" alt=""></div>
       </div>
     </div>
     <div>
       <div class="rule"></div>
-      <div class="hint">轻触右侧翻开</div>
+      <div class="hint" id="coverHint">轻触右侧翻开</div>
     </div>
   </section>
 
@@ -180,10 +180,12 @@
   <section class="sheet page">
     <div class="phead"><span class="plabel">LETTER</span><span class="pno">02 / 09</span></div>
     <div class="pbody top">
-      <h2 class="h2">亲爱的明珠，<span class="thin">见字如面</span></h2>
-      <p class="lead">生日快乐！</p>
-      <p class="lead">认识你的这些年，是我很珍惜的运气。愿你新的一岁，想去的地方都能去，想见的人都能见到。</p>
-      <p class="lead">愿你的努力都被看见，你的委屈都有人接住。</p>
+      <h2 class="h2" id="l1title">亲爱的明珠，<span class="thin">见字如面</span></h2>
+      <div id="l1body">
+        <p class="lead">生日快乐！</p>
+        <p class="lead">认识你的这些年，是我很珍惜的运气。愿你新的一岁，想去的地方都能去，想见的人都能见到。</p>
+        <p class="lead">愿你的努力都被看见，你的委屈都有人接住。</p>
+      </div>
       <div class="orn">✦ ✦ ✦</div>
     </div>
     <div class="pfoot"><span>CHEN MINGZHU</span><span>LETTER · 1</span></div>
@@ -193,10 +195,10 @@
   <section class="sheet page">
     <div class="phead"><span class="plabel">LETTER</span><span class="pno">03 / 09</span></div>
     <div class="pbody top">
-      <p class="lead">如果累了就停下来，我给你留着位置，随时可以靠一靠。</p>
-      <p class="quote">愿你被生活温柔以待，也保留一点任性和自由。</p>
-      <p class="lead" style="margin-top:1em">生日快乐，我最喜欢的朋友。</p>
-      <div class="sign" style="margin-top:auto">—— 一直都在的朋友<small>FROM THE ONE WHO STAYS</small></div>
+      <div id="l2body"><p class="lead">如果累了就停下来，我给你留着位置，随时可以靠一靠。</p></div>
+      <p class="quote" id="l2quote">愿你被生活温柔以待，也保留一点任性和自由。</p>
+      <p class="lead" id="l2last" style="margin-top:1em">生日快乐，我最喜欢的朋友。</p>
+      <div class="sign" id="signBlock" style="margin-top:auto">—— 一直都在的朋友<small>FROM THE ONE WHO STAYS</small></div>
     </div>
     <div class="pfoot"><span>CHEN MINGZHU</span><span>LETTER · 2</span></div>
   </section>
@@ -206,7 +208,7 @@
     <div class="phead"><span class="plabel">MOMENTS · 01</span><span class="pno">04 / 09</span></div>
     <div class="pbody">
       <div class="mat r150"><div class="photo"><img src="images/03-today.jpg" alt=""></div></div>
-      <p class="cap">镜头对着你的时候，<b>每一格都好看。</b></p>
+      <p class="cap" id="cap1">镜头对着你的时候，每一格都好看。</p>
     </div>
     <div class="pfoot"><span>TODAY</span><span>01</span></div>
   </section>
@@ -216,7 +218,7 @@
     <div class="phead"><span class="plabel">MOMENTS · 02</span><span class="pno">05 / 09</span></div>
     <div class="pbody">
       <div class="mat r150"><div class="photo"><img src="images/01-grapes.jpg" alt=""></div></div>
-      <p class="cap">紫色是夏天最好的颜色，<b>你也是。</b></p>
+      <p class="cap" id="cap2">紫色是夏天最好的颜色，你也是。</p>
     </div>
     <div class="pfoot"><span>GRAPES &amp; SUMMER</span><span>02</span></div>
   </section>
@@ -226,7 +228,7 @@
     <div class="phead"><span class="plabel">MOMENTS · 03</span><span class="pno">06 / 09</span></div>
     <div class="pbody">
       <div class="mat r76"><div class="photo"><img src="images/04-mountain.jpg" alt=""></div></div>
-      <p class="note" style="margin-top:18px">爬到高的地方，风把头发吹乱，<br>你回头笑的那一下，比山还好看。</p>
+      <p class="note" id="cap3" style="margin-top:18px">爬到高的地方，风把头发吹乱，<br>你回头笑的那一下，比山还好看。</p>
       <p class="cap"><b>THE MOUNTAIN</b></p>
     </div>
     <div class="pfoot"><span>ON THE TOP</span><span>03</span></div>
@@ -237,7 +239,7 @@
     <div class="phead"><span class="plabel">MOMENTS · 04</span><span class="pno">07 / 09</span></div>
     <div class="pbody">
       <div class="mat r100"><div class="photo"><img src="images/05-game.jpg" alt=""></div></div>
-      <p class="note" style="margin-top:16px">现实里一起走，游戏里也一起走。</p>
+      <p class="note" id="cap4" style="margin-top:16px">现实里一起走，游戏里也一起走。</p>
       <p class="cap"><b>ANOTHER WORLD</b></p>
     </div>
     <div class="pfoot"><span>PLAY TOGETHER</span><span>04</span></div>
@@ -248,7 +250,7 @@
     <div class="phead"><span class="plabel">MOMENTS · 05</span><span class="pno">08 / 09</span></div>
     <div class="pbody">
       <div class="mat r125"><div class="photo"><img src="images/06-zongzi.jpg" alt=""></div></div>
-      <p class="cap">一起动手的日子，<b>都算数。</b></p>
+      <p class="cap" id="cap5">一起动手的日子，都算数。</p>
     </div>
     <div class="pfoot"><span>TOGETHER</span><span>05</span></div>
   </section>
@@ -258,11 +260,9 @@
     <div class="kicker">The End · 故事还长</div>
     <div>
       <div class="orn" style="color:rgba(233,207,160,.5);margin:0 0 18px">✦ ✧ ✦</div>
-      <div class="name" style="font-size:clamp(23px,7.2vw,30px)">生日快乐<br>我最喜欢的朋友</div>
+      <div class="name" id="endTitle" style="font-size:clamp(23px,7.2vw,30px)">生日快乐<br>我最喜欢的朋友</div>
       <div class="rule"></div>
-      <div class="en" style="font-style:normal;font-family:inherit;font-size:11px;letter-spacing:.26em;color:rgba(233,207,160,.6)">
-        点右下角的音符，我留了首歌给你
-      </div>
+      <div class="en" id="endNote" style="font-style:normal;font-family:inherit;font-size:11px;letter-spacing:.26em;color:rgba(233,207,160,.6)">点右下角的音符，我留了首歌给你</div>
       <div style="margin-top:24px"><button class="again" id="again">再翻一遍</button></div>
     </div>
     <div class="kicker" style="color:rgba(233,207,160,.4)">09 / 09</div>
@@ -280,9 +280,47 @@
 
 <button class="music" id="musicBtn" aria-label="播放或暂停音乐">♪</button>
 
+<script src="content.js"></script>
 <script>
 (function () {
   "use strict";
+
+  /* ---------- 文字渲染：来自 content.js，支持 ?draft=1 读本机草稿 ---------- */
+  var C = window.CONTENT || {};
+  try {
+    if (/[?&]draft=1/.test(location.search)) {
+      var dft = localStorage.getItem("cmz-draft");
+      if (dft) C = JSON.parse(dft);
+    }
+  } catch (e) {}
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c];
+    });
+  }
+  function setT(id, v) { var e = document.getElementById(id); if (e && typeof v === "string") e.textContent = v; }
+  function setH(id, v) { var e = document.getElementById(id); if (e && typeof v === "string") e.innerHTML = v; }
+  function paras(a) {
+    if (!a || !a.length) return "";
+    return a.map(function (t) { return '<p class="lead">' + esc(t) + "</p>"; }).join("");
+  }
+  setH("coverTitle", esc(C.coverLine1) + "<br>" + esc(C.coverLine2));
+  setT("coverEn", C.coverEn);
+  setT("coverHint", C.coverHint);
+  setH("l1title", esc(C.letterTitleA) + '<span class="thin">' + esc(C.letterTitleB) + "</span>");
+  setH("l1body", paras(C.letter1));
+  setH("l2body", paras(C.letter2));
+  setT("l2quote", C.letter2Quote);
+  setT("l2last", C.letter2Last);
+  setH("signBlock", esc(C.sign) + "<small>" + esc(C.signEn) + "</small>");
+  setT("cap1", C.cap1);
+  setT("cap2", C.cap2);
+  setH("cap3", esc(C.cap3a) + "<br>" + esc(C.cap3b));
+  setT("cap4", C.cap4);
+  setT("cap5", C.cap5);
+  setH("endTitle", esc(C.endTitle1) + "<br>" + esc(C.endTitle2));
+  setT("endNote", C.endNote);
+
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var sheets = Array.prototype.slice.call(document.querySelectorAll(".sheet"));
   var total = sheets.length;

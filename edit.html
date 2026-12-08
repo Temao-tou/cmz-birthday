@@ -86,9 +86,14 @@
           <button id="btnExport">导出 content.js</button>
           <button id="btnReset">恢复成线上版本</button>
         </div>
+        <div class="bar" style="margin:0 0 8px">
+          <button id="btnUpload">没有 token？三步网页上传</button>
+        </div>
         <p class="hint">
-          没有 token？<a href="https://github.com/settings/tokens/new?scopes=public_repo&description=cmz-birthday-edit" target="_blank" rel="noopener">点这里生成</a>（勾 <code>public_repo</code>），发布完可以随时删掉。
-          也可以点「导出 content.js」，自己上传到仓库替换同名文件。
+          <b>方式一（最省事）</b>：贴 token → 点「发布到线上」→ 约 40 秒自动生效。<a href="https://github.com/settings/tokens/new?scopes=public_repo&description=cmz-birthday-edit" target="_blank" rel="noopener">生成 token</a>（勾 <code>public_repo</code>），只需一次，之后它会存在你本机浏览器里。
+        </p>
+        <p class="hint">
+          <b>方式二（不用 token）</b>：点「三步网页上传」，会自动把新内容复制到剪贴板并打开 GitHub 上传页 → 粘进 content.js → 提交，同样约 40 秒生效。
         </p>
         <div id="status"></div>
       </div>
@@ -152,6 +157,18 @@
         <div class="field"><label>底部提示</label><input type="text" data-k="endNote"></div>
       </div>
 
+      <div class="card">
+        <h2>歌单（点 ♪ 时可选的那些歌）</h2>
+        <div id="trackList"></div>
+        <div class="bar" style="margin:10px 0 0">
+          <button id="btnAddTrack">＋ 加一首</button>
+        </div>
+        <p class="hint">
+          <b>id</b> 是网易云歌曲 id：电脑上打开那首歌的网页，地址里 <code>song?id=</code> 后面的数字就是（手机端可在分享链接里找）。
+          填 <code>0</code> 表示用内置的《生日快乐》纯音乐。填完点发布，手机上的歌单会立刻更新。
+        </p>
+      </div>
+
     </div>
 
     <div class="prev-col">
@@ -206,6 +223,52 @@
   function saveDraft() {
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(state)); } catch (e) {}
   }
+
+  /* ---------- 歌单编辑 ---------- */
+  var trackBox = document.getElementById("trackList");
+  if (!Array.isArray(state.tracks)) state.tracks = [];
+
+  function renderTracks() {
+    trackBox.innerHTML = "";
+    state.tracks.forEach(function (t, i) {
+      var row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:6px;align-items:center;margin-bottom:8px";
+      row.innerHTML =
+        '<span style="width:16px;font-size:11px;color:#8f7a58;flex:none">' + (i + 1) + "</span>" +
+        '<input type="text" class="t-name" placeholder="歌名" style="flex:1;min-width:0">' +
+        '<input type="text" class="t-id" placeholder="网易云 id" style="width:104px;flex:none">' +
+        '<button class="t-del" style="flex:none;padding:6px 10px;font-size:12px">删</button>';
+      var nameIn = row.querySelector(".t-name");
+      var idIn = row.querySelector(".t-id");
+      var delBtn = row.querySelector(".t-del");
+      nameIn.value = t.name || "";
+      idIn.value = (t.id === 0 || !t.id) ? "0" : String(t.id);
+      nameIn.addEventListener("input", function () {
+        state.tracks[i].name = nameIn.value;
+        saveDraft();
+      });
+      idIn.addEventListener("input", function () {
+        var v = parseInt(idIn.value.replace(/[^\d]/g, ""), 10);
+        state.tracks[i].id = isNaN(v) ? 0 : v;
+        saveDraft();
+      });
+      delBtn.addEventListener("click", function () {
+        state.tracks.splice(i, 1);
+        saveDraft();
+        renderTracks();
+      });
+      trackBox.appendChild(row);
+    });
+    if (!state.tracks.length) {
+      trackBox.innerHTML = '<p class="hint" style="margin:0 0 6px">还没有歌，点下面加一首。</p>';
+    }
+  }
+  renderTracks();
+  document.getElementById("btnAddTrack").addEventListener("click", function () {
+    state.tracks.push({ name: "新歌", id: 0 });
+    saveDraft();
+    renderTracks();
+  });
 
   /* ---------- 预览 ---------- */
   var prev = document.getElementById("prev");
@@ -325,6 +388,26 @@
     if (!confirm("放弃本机改动，恢复成线上当前的文字？")) return;
     try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
     location.reload();
+  });
+
+  /* ---------- 不用 token：复制 + 打开 GitHub 在线编辑 ---------- */
+  document.getElementById("btnUpload").addEventListener("click", function () {
+    var text = buildFile();
+    window.open("https://github.com/Temao-tou/cmz-birthday/edit/main/content.js", "_blank");
+    var ok = false;
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.cssText = "position:fixed;left:-9999px;top:0";
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (e) {}
+    try { if (navigator.clipboard) navigator.clipboard.writeText(text); } catch (e) {}
+    status(ok
+      ? "新内容已复制到剪贴板。刚打开的 GitHub 页面：1) 点右上角「…/编辑」铅笔 2) 全选(Ctrl+A)粘贴 3) 底部 Commit changes，约 40 秒生效。"
+      : "已打开 GitHub 编辑页，但自动复制被浏览器拦了。请点「导出 content.js」再手动粘贴。", ok ? "warn" : "err");
   });
 })();
 </script>

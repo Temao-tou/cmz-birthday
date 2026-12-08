@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#161019">
+<title>编辑 · 生日书</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:linear-gradient(180deg,#171018,#0f0a0e 60%);
+    color:#efe3d2;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.6;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:18px 16px 60px}
+  h1{font-size:17px;margin:0 0 4px;font-weight:600;letter-spacing:.04em;color:#f3e2bd}
+  .sub{font-size:12.5px;color:rgba(239,227,210,.55);margin:0 0 18px}
+  .layout{display:flex;align-items:flex-start;gap:22px}
+  .form-col{flex:1;min-width:0}
+  .prev-col{width:340px;flex:none;position:sticky;top:16px}
+
+  .card{background:rgba(255,248,238,.045);border:1px solid rgba(233,207,160,.16);border-radius:12px;padding:14px 14px 6px;margin-bottom:14px}
+  .card h2{font-size:12px;letter-spacing:.22em;color:#c9ae7f;margin:0 0 10px;font-weight:600;text-transform:uppercase}
+  label{display:block;font-size:12px;color:rgba(239,227,210,.62);margin:0 0 5px}
+  .field{margin-bottom:12px}
+  input[type=text],textarea{
+    width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(233,207,160,.22);
+    color:#f6eddf;border-radius:8px;padding:9px 10px;font-size:13.5px;line-height:1.7;
+    font-family:inherit;outline:none;resize:vertical;
+  }
+  input[type=text]:focus,textarea:focus{border-color:rgba(233,207,160,.55);background:rgba(0,0,0,.5)}
+  textarea{min-height:96px}
+  textarea.small{min-height:60px}
+  .row2{display:flex;gap:10px}
+  .row2 .field{flex:1}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 18px}
+  button{
+    appearance:none;border-radius:999px;padding:9px 18px;font-size:13px;cursor:pointer;
+    border:1px solid rgba(233,207,160,.35);background:rgba(233,207,160,.08);color:#f0dab0;
+    font-family:inherit;
+  }
+  button.primary{background:linear-gradient(180deg,#e8cfa0,#cfae77);color:#2a1a10;border-color:transparent;font-weight:600}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.45}
+
+  .hint{font-size:11.5px;line-height:1.85;color:rgba(239,227,210,.48);margin:6px 0 0}
+  .hint b{color:#dcc08c;font-weight:600}
+  .hint code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:4px;font-size:11px}
+  a{color:#e2c691}
+
+  #status{margin:10px 0 0;font-size:12.5px;min-height:20px;color:#a9d6a9}
+  #status.warn{color:#f0c98a}
+  #status.err{color:#f09a9a}
+
+  .pagenav{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
+  .pagenav button{padding:5px 10px;font-size:12px;border-radius:6px}
+  .pagenav button.on{background:rgba(233,207,160,.28);color:#fff3d8}
+  .frame-box{border:1px solid rgba(233,207,160,.18);border-radius:10px;padding:6px;background:#0b0709}
+  iframe{width:100%;height:640px;border:0;border-radius:6px;display:block;background:#120a10}
+
+  @media (max-width:880px){
+    .layout{display:block}
+    .prev-col{width:100%;position:static;margin-bottom:16px}
+    iframe{height:560px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>生日书 · 文字编辑</h1>
+  <p class="sub">左边改字、右边实时预览；改完点「发布到线上」，约 40 秒后正式链接就更新。</p>
+
+  <div class="layout">
+    <div class="form-col">
+
+      <div class="card">
+        <h2>发布</h2>
+        <div class="field">
+          <label>GitHub token（只存你本机浏览器，配一次就行；权限只需 public_repo）</label>
+          <input type="text" id="token" placeholder="ghp_... 或 github_pat_...">
+        </div>
+        <div class="bar" style="margin-bottom:8px">
+          <button class="primary" id="btnPublish">发布到线上</button>
+          <button id="btnExport">导出 content.js</button>
+          <button id="btnReset">恢复成线上版本</button>
+        </div>
+        <p class="hint">
+          没有 token？<a href="https://github.com/settings/tokens/new?scopes=public_repo&description=cmz-birthday-edit" target="_blank" rel="noopener">点这里生成</a>（勾 <code>public_repo</code>），发布完可以随时删掉。
+          也可以点「导出 content.js」，自己上传到仓库替换同名文件。
+        </p>
+        <div id="status"></div>
+      </div>
+
+      <div class="card">
+        <h2>封面</h2>
+        <div class="row2">
+          <div class="field"><label>标题第一行</label><input type="text" data-k="coverLine1"></div>
+          <div class="field"><label>标题第二行</label><input type="text" data-k="coverLine2"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>英文小字</label><input type="text" data-k="coverEn"></div>
+          <div class="field"><label>底部提示</label><input type="text" data-k="coverHint"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>信 · 第一页</h2>
+        <div class="row2">
+          <div class="field"><label>称呼</label><input type="text" data-k="letterTitleA"></div>
+          <div class="field"><label>称呼后缀（浅色小字）</label><input type="text" data-k="letterTitleB"></div>
+        </div>
+        <div class="field">
+          <label>正文（一行一段，想写多少行都行）</label>
+          <textarea data-k="letter1" data-type="lines"></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>信 · 第二页</h2>
+        <div class="field">
+          <label>正文（一行一段）</label>
+          <textarea data-k="letter2" data-type="lines" class="small"></textarea>
+        </div>
+        <div class="field"><label>金句（带竖线的引用）</label><input type="text" data-k="letter2Quote"></div>
+        <div class="field"><label>最后一句</label><input type="text" data-k="letter2Last"></div>
+        <div class="row2">
+          <div class="field"><label>落款</label><input type="text" data-k="sign"></div>
+          <div class="field"><label>落款英文小字</label><input type="text" data-k="signEn"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>照片说明</h2>
+        <div class="field"><label>照片 1（TODAY 拼图）</label><input type="text" data-k="cap1"></div>
+        <div class="field"><label>照片 2（葡萄）</label><input type="text" data-k="cap2"></div>
+        <div class="row2">
+          <div class="field"><label>照片 3（山）上句</label><input type="text" data-k="cap3a"></div>
+          <div class="field"><label>照片 3（山）下句</label><input type="text" data-k="cap3b"></div>
+        </div>
+        <div class="field"><label>照片 4（游戏）</label><input type="text" data-k="cap4"></div>
+        <div class="field"><label>照片 5（粽子）</label><input type="text" data-k="cap5"></div>
+      </div>
+
+      <div class="card">
+        <h2>尾页</h2>
+        <div class="row2">
+          <div class="field"><label>标题第一行</label><input type="text" data-k="endTitle1"></div>
+          <div class="field"><label>标题第二行</label><input type="text" data-k="endTitle2"></div>
+        </div>
+        <div class="field"><label>底部提示</label><input type="text" data-k="endNote"></div>
+      </div>
+
+    </div>
+
+    <div class="prev-col">
+      <div class="pagenav" id="pagenav"></div>
+      <div class="frame-box"><iframe id="prev" title="预览"></iframe></div>
+      <p class="hint">预览只存在你本机，别人看不到；点「发布到线上」才是正式生效。</p>
+    </div>
+  </div>
+</div>
+
+<script src="content.js"></script>
+<script>
+(function () {
+  "use strict";
+  var LIVE = window.CONTENT || {};
+  var DRAFT_KEY = "cmz-draft";
+  var TOKEN_KEY = "cmz-token";
+  var PAGE_KEY = "cmz-page";
+
+  var state = clone(LIVE);
+  try {
+    var d = localStorage.getItem(DRAFT_KEY);
+    if (d) state = Object.assign(clone(LIVE), JSON.parse(d));
+  } catch (e) {}
+
+  function clone(o) { return JSON.parse(JSON.stringify(o || {})); }
+  function $(s) { return document.querySelector(s); }
+  function status(msg, cls) {
+    var el = document.getElementById("status");
+    el.textContent = msg || "";
+    el.className = cls || "";
+  }
+
+  /* ---------- 表单初始化 ---------- */
+  var inputs = Array.prototype.slice.call(document.querySelectorAll("[data-k]"));
+  inputs.forEach(function (inp) {
+    var k = inp.getAttribute("data-k");
+    var v = state[k];
+    inp.value = Array.isArray(v) ? v.join("\n") : (v || "");
+    inp.addEventListener("input", function () {
+      var key = inp.getAttribute("data-k");
+      if (inp.getAttribute("data-type") === "lines") {
+        state[key] = inp.value.split("\n").map(function (s) { return s.replace(/\s+$/, ""); }).filter(function (s) { return s.length > 0; });
+      } else {
+        state[key] = inp.value;
+      }
+      saveDraft();
+      schedulePreview();
+    });
+  });
+
+  function saveDraft() {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  /* ---------- 预览 ---------- */
+  var prev = document.getElementById("prev");
+  var pageNav = document.getElementById("pagenav");
+  var curPage = parseInt(localStorage.getItem(PAGE_KEY) || "1", 10);
+  if (!(curPage >= 1 && curPage <= 9)) curPage = 1;
+
+  for (var i = 1; i <= 9; i++) {
+    (function (n) {
+      var b = document.createElement("button");
+      b.textContent = n;
+      if (n === curPage) b.className = "on";
+      b.addEventListener("click", function () {
+        curPage = n;
+        localStorage.setItem(PAGE_KEY, String(n));
+        Array.prototype.forEach.call(pageNav.children, function (c, idx) {
+          c.className = (idx + 1 === curPage) ? "on" : "";
+        });
+        refreshPreview();
+      });
+      pageNav.appendChild(b);
+    })(i);
+  }
+
+  var timer = null;
+  function schedulePreview() {
+    clearTimeout(timer);
+    timer = setTimeout(refreshPreview, 320);
+  }
+  function refreshPreview() {
+    prev.src = "index.html?draft=1&page=" + curPage + "&t=" + Date.now();
+  }
+  refreshPreview();
+
+  /* ---------- token ---------- */
+  var tokenInput = document.getElementById("token");
+  try { tokenInput.value = localStorage.getItem(TOKEN_KEY) || ""; } catch (e) {}
+  tokenInput.addEventListener("change", function () {
+    try { localStorage.setItem(TOKEN_KEY, tokenInput.value.trim()); } catch (e) {}
+  });
+
+  /* ---------- 生成 content.js ---------- */
+  function buildFile() {
+    return "/* 这个文件里的文字就是页面上显示的文字，可直接手改，也可用 /edit.html 图形界面改 */\n"
+      + "window.CONTENT = " + JSON.stringify(state, null, 2) + ";\n";
+  }
+  function b64(str) {
+    var u8 = new TextEncoder().encode(str);
+    var s = "";
+    for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+    return btoa(s);
+  }
+
+  /* ---------- 发布 ---------- */
+  var btn = document.getElementById("btnPublish");
+  btn.addEventListener("click", function () {
+    var tok = tokenInput.value.trim();
+    if (!tok) { status("先填 GitHub token，再点发布。", "warn"); tokenInput.focus(); return; }
+    btn.disabled = true;
+    status("正在提交…");
+    var api = "https://api.github.com/repos/Temao-tou/cmz-birthday/contents/content.js";
+    var heads = { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" };
+
+    fetch(api, { headers: heads })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (cur) {
+        var body = { message: "update texts", branch: "main", content: b64(buildFile()) };
+        if (cur && cur.sha) body.sha = cur.sha;
+        return fetch(api, {
+          method: "PUT",
+          headers: Object.assign({ "Content-Type": "application/json" }, heads),
+          body: JSON.stringify(body)
+        });
+      })
+      .then(function (r) {
+        if (r.status === 200 || r.status === 201) {
+          status("已发布 ✅ GitHub 大约 40 秒后更新，点开正式页看看：https://temao-tou.github.io/cmz-birthday/", "");
+        } else if (r.status === 401) {
+          status("token 无效或已过期，重新生成一个（勾 public_repo）。", "err");
+        } else if (r.status === 403 || r.status === 404) {
+          status("没权限写入这个仓库：确认 token 勾了 public_repo，且仓库还是 Temao-tou/cmz-birthday。", "err");
+        } else {
+          status("发布失败，HTTP " + r.status + "，稍后再试。", "err");
+        }
+      })
+      .catch(function (e) {
+        status("网络错误：" + e.message, "err");
+      })
+      .then(function () { btn.disabled = false; });
+  });
+
+  /* ---------- 导出 / 恢复 ---------- */
+  document.getElementById("btnExport").addEventListener("click", function () {
+    var blob = new Blob([buildFile()], { type: "text/javascript;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "content.js";
+    a.click();
+    status("已导出 content.js，上传到仓库同名位置即可生效。", "");
+  });
+
+  document.getElementById("btnReset").addEventListener("click", function () {
+    if (!confirm("放弃本机改动，恢复成线上当前的文字？")) return;
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>

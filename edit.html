@@ -211,24 +211,28 @@
   var prev = document.getElementById("prev");
   var pageNav = document.getElementById("pagenav");
   var curPage = parseInt(localStorage.getItem(PAGE_KEY) || "1", 10);
-  if (!(curPage >= 1 && curPage <= 9)) curPage = 1;
+  if (!(curPage >= 1 && curPage <= 30)) curPage = 1;
 
-  for (var i = 1; i <= 9; i++) {
-    (function (n) {
-      var b = document.createElement("button");
-      b.textContent = n;
-      if (n === curPage) b.className = "on";
-      b.addEventListener("click", function () {
-        curPage = n;
-        localStorage.setItem(PAGE_KEY, String(n));
-        Array.prototype.forEach.call(pageNav.children, function (c, idx) {
-          c.className = (idx + 1 === curPage) ? "on" : "";
+  function buildPageNav(n) {
+    pageNav.innerHTML = "";
+    for (var i = 1; i <= n; i++) {
+      (function (k) {
+        var b = document.createElement("button");
+        b.textContent = k;
+        if (k === curPage) b.className = "on";
+        b.addEventListener("click", function () {
+          curPage = k;
+          localStorage.setItem(PAGE_KEY, String(k));
+          Array.prototype.forEach.call(pageNav.children, function (c, idx) {
+            c.className = (idx + 1 === curPage) ? "on" : "";
+          });
+          refreshPreview();
         });
-        refreshPreview();
-      });
-      pageNav.appendChild(b);
-    })(i);
+        pageNav.appendChild(b);
+      })(i);
+    }
   }
+  buildPageNav(9);
 
   var timer = null;
   function schedulePreview() {
@@ -238,6 +242,16 @@
   function refreshPreview() {
     prev.src = "index.html?draft=1&page=" + curPage + "&t=" + Date.now();
   }
+  prev.addEventListener("load", function () {
+    try {
+      var doc = prev.contentDocument || prev.contentWindow.document;
+      var n = doc.querySelectorAll(".sheet").length;
+      if (n > 0 && n !== pageNav.children.length) {
+        if (curPage > n) curPage = n;
+        buildPageNav(n);
+      }
+    } catch (e) {}
+  });
   refreshPreview();
 
   /* ---------- token ---------- */
